@@ -1,0 +1,238 @@
+{
+  "versao": "2026-11-27-1",
+  "lp": "servicos-bh",
+  "regiao": "Belo Horizonte",
+
+  "webhook_parcial": "",
+  "webhook_mql": "",
+  "evento_parcial": "lead_whatsapp",
+  "evento_mql": "lead_mql",
+
+  "area": {
+    "uf": "MG",
+    "nome_uf": "Minas Gerais",
+    "cidades": ["Belo Horizonte", "Contagem", "Betim", "Nova Lima", "Vespasiano", "Sabará"]
+  },
+
+  "destinos": {
+    "area": {
+      "nome": "Izabela",
+      "whatsapp": "553183688107",
+      "mostra_preco": true,
+      "conta_mql": true,
+      "botao": "Falar com a Izabela no WhatsApp",
+      "nota": "A Izabela já recebe as suas respostas, você não precisa repetir nada."
+    },
+    "mesma_uf": {
+      "nome": "Izabela",
+      "whatsapp": "553183688107",
+      "mostra_preco": false,
+      "conta_mql": false,
+      "texto": "Na sua cidade, o valor depende de uma avaliação no local. A Izabela te responde pelo WhatsApp.",
+      "botao": "Falar com a Izabela no WhatsApp",
+      "nota": "A Izabela já recebe as suas respostas, você não precisa repetir nada."
+    },
+    "fora_uf": {
+      "nome": "Jan-Pro",
+      "whatsapp": "",
+      "mostra_preco": false,
+      "conta_mql": false,
+      "texto": "Sua cidade é atendida por outra equipe da Jan-Pro. Toque abaixo para falar com quem cobre a sua região.",
+      "botao": "Falar com a Jan-Pro no WhatsApp",
+      "nota": ""
+    }
+  },
+
+  "textos": {
+    "depois_whatsapp": "Recebido! Agora responda mais 3 coisas para ver o valor.",
+    "pergunta_segmento": "Qual é o segmento da empresa?",
+    "pergunta_cidade": "Em qual cidade fica o local?",
+    "outra_cidade": "Outra cidade",
+    "pergunta_uf": "Fica em Minas Gerais?",
+    "pergunta_funcoes": "Quais funções a empresa precisa? Pode marcar mais de uma.",
+    "erro_funcoes": "Marque pelo menos uma função.",
+    "pergunta_qtd": "{funcao}: quantas pessoas?",
+    "titulo_estimativa": "Valor estimado para essa escala",
+    "prefixo_preco": "a partir de",
+    "sufixo_preco": "/mês",
+    "aviso_estimativa": "Valor estimado, sujeito à confirmação do escopo e das condições do local. Não constitui proposta comercial definitiva.",
+    "dias_a_combinar": "dias a combinar",
+    "continuar": "Continuar",
+    "alterar": "alterar",
+    "erro_carregar": "Não conseguimos carregar o simulador agora. Toque abaixo e a consultora te passa o valor pelo WhatsApp.",
+    "mensagem_inicio": "Olá, {nome}! Vim pelo site e quero a proposta de limpeza.",
+    "mensagem_inicio_sem_preco": "Olá! Vim pelo site e quero um orçamento de limpeza."
+  },
+
+  "segmentos": ["Indústria", "Escritório", "Clínica ou saúde", "Varejo", "Condomínio ou prédio", "Academia ou escola", "Outro"],
+
+  "insalubridade": {
+    "pergunta": "O serviço vai incluir alguma atividade insalubre?",
+    "pergunta_grau": "Qual destas situações descreve o local?",
+    "graus": [
+      {
+        "id": "alto",
+        "r": "Banheiro de alto fluxo ou contato com material biológico",
+        "d": "Banheiro com mais de 100 usuários por dia, recolhimento de lixo infectante ou limpeza de sala de procedimento com sangue, fluidos ou perfurocortantes.",
+        "chave": "i40",
+        "pct": 0.40
+      },
+      {
+        "id": "medio",
+        "r": "Ambiente de saúde, sem material infectante",
+        "d": "Clínica, consultório ou laboratório, sem recolher lixo infectante e sem limpar a sala de procedimento.",
+        "chave": "i20",
+        "pct": 0.20
+      },
+      {
+        "id": "nao_sei",
+        "r": "Não sei dizer",
+        "d": "Um consultor avalia na visita.",
+        "chave": "i20",
+        "pct": 0.20
+      }
+    ]
+  },
+
+  "visita_tecnica": [
+    {
+      "funcao": "limpeza",
+      "qtd_min": 2,
+      "respostas": { "dias": "5x", "horas": "8h" },
+      "texto": "Esta é uma estimativa inicial. Podemos avaliar equipamentos, mecanização e ajustes no processo para apresentar uma proposta personalizada e identificar possíveis ganhos de produtividade e custo."
+    }
+  ],
+
+  "funcoes": [
+    {
+      "id": "limpeza",
+      "nome": "Agente de limpeza",
+      "plural": "agentes de limpeza",
+      "insalubre": true,
+      "perguntas": [
+        {
+          "id": "dias",
+          "texto": "Quantos dias por semana?",
+          "opcoes": [
+            { "v": "1x", "r": "1x", "s": "1x por semana", "dias_n": 1 },
+            { "v": "2x", "r": "2x", "s": "2x por semana", "dias_n": 2 },
+            { "v": "3x", "r": "3x", "s": "3x por semana", "dias_n": 3 },
+            { "v": "4x", "r": "4x", "s": "4x por semana", "dias_n": 4 },
+            { "v": "5x", "r": "5x (seg a sex)", "s": "5x por semana (seg a sex)", "semana": "1111100" },
+            { "v": "12x36", "r": "12x36", "s": "escala 12x36", "semana": "1010101", "h": "12h" }
+          ]
+        },
+        {
+          "id": "horas",
+          "texto": "Quantas horas por dia?",
+          "pular_se": { "dias": "12x36" },
+          "opcoes": [
+            { "v": "4h", "r": "4h", "s": "4h por dia", "h": "4h" },
+            { "v": "6h", "r": "6h", "s": "6h por dia", "h": "6h" },
+            { "v": "8h", "r": "8h", "s": "8h por dia", "h": "8h" }
+          ]
+        }
+      ],
+      "precos": {
+        "1x|4h": { "base": 1593.00 },
+        "1x|6h": { "base": 1750.00 },
+        "1x|8h": { "base": 1881.25 },
+        "2x|4h": { "base": 1987.00 },
+        "2x|6h": { "base": 2028.19 },
+        "2x|8h": { "base": 2848.75 },
+        "3x|4h": { "base": 2425.03 },
+        "3x|6h": { "base": 2695.04 },
+        "3x|8h": { "base": 3762.50 },
+        "4x|4h": { "base": 3183.90 },
+        "4x|6h": { "base": 3941.36 },
+        "4x|8h": { "base": 4891.25 },
+        "5x|4h": { "base": 3487.09, "i20": 3958.47, "i40": 4739.40 },
+        "5x|6h": { "base": 4315.03, "i20": 4813.27, "i40": 5589.01 },
+        "5x|8h": { "base": 5867.30, "i20": 6155.55, "i40": 6921.54 },
+        "12x36": { "base": 5440.37, "i20": 6221.29, "i40": 6706.80 }
+      }
+    },
+    {
+      "id": "copeira",
+      "nome": "Copeira",
+      "plural": "copeiras",
+      "insalubre": true,
+      "perguntas": [
+        {
+          "id": "escala",
+          "texto": "Copeira: qual escala?",
+          "opcoes": [
+            { "v": "5x", "r": "Seg a sex", "s": "seg a sex", "semana": "1111100" },
+            { "v": "12x36", "r": "12x36", "s": "escala 12x36", "semana": "1010101", "h": "12h" }
+          ]
+        },
+        {
+          "id": "horas",
+          "texto": "Quantas horas por dia?",
+          "pular_se": { "escala": "12x36" },
+          "opcoes": [
+            { "v": "4h", "r": "4h", "s": "4h por dia", "h": "4h" },
+            { "v": "6h", "r": "6h", "s": "6h por dia", "h": "6h" },
+            { "v": "8h", "r": "8h", "s": "8h por dia", "h": "8h" }
+          ]
+        }
+      ],
+      "precos": {
+        "5x|4h": { "base": 3487.09, "i20": 3958.47, "i40": 4739.40 },
+        "5x|6h": { "base": 4315.03, "i20": 4813.27, "i40": 5589.01 },
+        "5x|8h": { "base": 5867.30, "i20": 6155.55, "i40": 6921.54 },
+        "12x36": { "base": 5440.37, "i20": 6221.29, "i40": 6706.80 }
+      }
+    },
+    {
+      "id": "portaria",
+      "nome": "Portaria ou vigia",
+      "plural": "porteiros ou vigias",
+      "insalubre": false,
+      "perguntas": [
+        {
+          "id": "escala",
+          "texto": "Portaria: qual escala?",
+          "opcoes": [
+            { "v": "12x36", "r": "12x36", "s": "escala 12x36", "semana": "1010101", "h": "12h" },
+            { "v": "44h", "r": "44h (seg a sáb)", "s": "44h por semana (seg a sáb)", "semana": "1111110", "h": ["8h", "8h", "8h", "8h", "8h", "4h", ""] }
+          ]
+        },
+        {
+          "id": "turno",
+          "texto": "Qual turno?",
+          "opcoes": [
+            { "v": "diurno", "r": "Diurno", "s": "diurno" },
+            { "v": "noturno", "r": "Noturno", "s": "noturno" }
+          ]
+        }
+      ],
+      "precos": {
+        "12x36|diurno": { "base": 6186.39 },
+        "12x36|noturno": { "base": 7230.20 },
+        "44h|diurno": { "base": 6396.43 },
+        "44h|noturno": { "base": 7440.24 }
+      }
+    },
+    {
+      "id": "recepcao",
+      "nome": "Recepcionista",
+      "plural": "recepcionistas",
+      "insalubre": false,
+      "perguntas": [
+        {
+          "id": "horas",
+          "texto": "Recepção: quantas horas por dia? (seg a sex)",
+          "opcoes": [
+            { "v": "6h", "r": "6h", "s": "6h por dia, seg a sex", "semana": "1111100", "h": "6h" },
+            { "v": "8h", "r": "8h", "s": "8h por dia, seg a sex", "semana": "1111100", "h": "8h" }
+          ]
+        }
+      ],
+      "precos": {
+        "6h": { "base": 5594.80 },
+        "8h": { "base": 8236.55 }
+      }
+    }
+  ]
+}
