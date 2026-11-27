@@ -1,5 +1,5 @@
 {
-  "versao": "2026-11-27-1",
+  "versao": "2026-11-27-2",
   "lp": "servicos-bh",
   "regiao": "Belo Horizonte",
 
@@ -44,7 +44,7 @@
   },
 
   "textos": {
-    "depois_whatsapp": "Recebido! Agora responda mais 3 coisas para ver o valor.",
+    "depois_whatsapp": "Recebido! Agora monte a escala da sua empresa para ver o valor.",
     "pergunta_segmento": "Qual é o segmento da empresa?",
     "pergunta_cidade": "Em qual cidade fica o local?",
     "outra_cidade": "Outra cidade",
