@@ -1,10 +1,10 @@
 {
-  "versao": "2026-11-27-2",
+  "versao": "2026-11-27-3",
   "lp": "servicos-bh",
   "regiao": "Belo Horizonte",
 
-  "webhook_parcial": "",
-  "webhook_mql": "",
+  "webhook_parcial": "https://n8n.salesgrowth.com.br:5678/webhook/janpro-lp-404e4594-2fa3-4c6b-a1b9-8789ef14b308",
+  "webhook_mql": "https://n8n.salesgrowth.com.br:5678/webhook/janpro-lp-404e4594-2fa3-4c6b-a1b9-8789ef14b308",
   "evento_parcial": "lead_whatsapp",
   "evento_mql": "lead_mql",
 
