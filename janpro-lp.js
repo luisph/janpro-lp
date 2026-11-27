@@ -16,7 +16,7 @@
 (function () {
   'use strict';
   if (window.JanproLP) return;
-  window.JanproLP = { versao: '1.0.0' };
+  window.JanproLP = { versao: '1.1.1' };
 
   var raiz = document.getElementById('jp-conversa');
   if (!raiz) return;
@@ -238,53 +238,127 @@
   }
   function grupoChips(itens, atual, aoEscolher, comDesc) {
     var g = el('div', 'jp-chips' + (comDesc ? ' jp-chips-col' : ''));
+    var escolhido = false;
     itens.forEach(function (it) {
-      g.appendChild(chip(it.r, atual === it.v, function () { aoEscolher(it.v); }, comDesc ? it.d : null));
+      var c = chip(it.r, atual === it.v, function () {
+        if (escolhido) return; escolhido = true;
+        /* marca a opção e espera um instante: o toque fica visível antes da conversa andar */
+        g.querySelectorAll('.jp-chip').forEach(function (x) { x.setAttribute('aria-pressed', x === c ? 'true' : 'false'); });
+        setTimeout(function () { aoEscolher(it.v); }, REDUZ ? 0 : 180);
+      }, comDesc ? it.d : null);
+      g.appendChild(c);
     });
     return g;
   }
 
-  function limparDepois() { while (resto.firstChild) resto.removeChild(resto.firstChild); }
+  /* ---------- desenho incremental ----------
+     A conversa não é redesenhada inteira a cada resposta (isso piscava).
+     Compara o que está na tela com o que deveria estar e só mexe na diferença:
+     a pergunta respondida vira histórico no lugar, e a próxima entra depois de um "digitando". */
+  var REDUZ = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var vistos = [];   /* [{key, tipo, sk, node}] na ordem da tela */
+  var geracao = 0;
 
-  function desenhar(focar) {
-    limparDepois();
-    if (!E.tel) return;
+  function limparDepois() { vistos = []; while (resto.firstChild) resto.removeChild(resto.firstChild); }
+  function chaveDe(p) { return p.id + (p.f ? ':' + p.f.id : '') + (p.p ? ':' + p.p.id : ''); }
+
+  function noHistorico(it) {
+    var n = el('div', 'jp-item');
+    n.appendChild(balaoBot(it.p.q));
+    n.appendChild(balaoEu(it.p.resp, alterar(it.p)));
+    return n;
+  }
+  function noAtivo(it) {
+    var n = el('div', 'jp-item jp-ativo');
+    if (it.p.id !== 'fim') n.appendChild(balaoBot(it.p.q));
+    var ctl = el('div', 'jp-ctl');
+    ctl.appendChild(controles(it.p));
+    n.appendChild(ctl);
+    return n;
+  }
+  function digitando() {
+    var b = el('div', 'jp-bot jp-digitando');
+    var av = el('span', 'jp-av'); av.setAttribute('aria-hidden', 'true');
+    var bal = el('p', 'jp-balao');
+    bal.setAttribute('aria-label', 'Digitando');
+    bal.appendChild(el('i')); bal.appendChild(el('i')); bal.appendChild(el('i'));
+    b.appendChild(av); b.appendChild(bal);
+    return b;
+  }
+  function rolarAte(no, focar) {
+    requestAnimationFrame(function () {
+      var r = no.getBoundingClientRect(), vh = window.innerHeight || 600;
+      if (r.bottom > vh - 80 || r.top < 0) no.scrollIntoView({ behavior: REDUZ ? 'auto' : 'smooth', block: r.height > vh * 0.8 ? 'start' : 'center' });
+      if (focar && teclado) { var a = no.querySelector('.jp-ctl button, .jp-ctl input'); if (a) try { a.focus({ preventScroll: true }); } catch (e) {} }
+    });
+  }
+
+  function desenhar(focar, digitar) {
+    var gen = ++geracao;
+    resto.querySelectorAll('.jp-digitando').forEach(function (d) { d.remove(); });
+    if (!E.tel) { limparDepois(); return; }
     var T = CFG ? CFG.textos : null;
 
-    if (!CFG && !falhouConfig) { resto.appendChild(balaoBot('Carregando as opções...')); return; }
+    if (!CFG && !falhouConfig) { limparDepois(); resto.appendChild(balaoBot('Carregando as opções...')); return; }
     if (falhouConfig || !CFG) {
+      limparDepois();
       resto.appendChild(balaoBot(T ? T.erro_carregar : 'Não conseguimos carregar o simulador agora. Toque abaixo e a consultora te passa o valor pelo WhatsApp.'));
       resto.appendChild(botaoFinal({ whatsapp: raiz.dataset.wppReserva, botao: 'Falar com a consultora no WhatsApp', conta_mql: false, nome: '' }, null, 'reserva'));
       return;
     }
+    if (vistos.length === 0 && resto.firstChild) limparDepois(); /* sai do "Carregando" */
 
-    resto.appendChild(balaoBot(T.depois_whatsapp));
-    var ps = passos(), ativo = null;
+    /* o que deveria estar na tela */
+    var alvo = [{ key: 'intro', tipo: 'bot' }];
+    var ps = passos();
     for (var i = 0; i < ps.length; i++) {
-      var p = ps[i];
-      if (p.feito) {
-        resto.appendChild(balaoBot(p.q));
-        resto.appendChild(balaoEu(p.resp, alterar(p)));
-        continue;
+      var sk = chaveDe(ps[i]);
+      if (ps[i].feito) { alvo.push({ key: 'h:' + sk + '=' + ps[i].resp, tipo: 'hist', sk: sk, p: ps[i] }); continue; }
+      alvo.push({ key: 'a:' + sk, tipo: 'ativo', sk: sk, p: ps[i] });
+      break;
+    }
+
+    /* mantém tudo que já está igual */
+    var k = 0;
+    while (k < vistos.length && k < alvo.length && vistos[k].key === alvo[k].key) k++;
+    /* a pergunta que acabou de ser respondida vira histórico no mesmo lugar, sem piscar */
+    if (k < vistos.length && k < alvo.length && vistos[k].tipo === 'ativo' && alvo[k].tipo === 'hist' && vistos[k].sk === alvo[k].sk) {
+      var n = vistos[k].node, ctl = n.querySelector('.jp-ctl');
+      if (ctl) ctl.remove();
+      n.classList.remove('jp-ativo');
+      var eu = balaoEu(alvo[k].p.resp, alterar(alvo[k].p));
+      eu.classList.add('jp-eu-novo');
+      n.appendChild(eu);
+      vistos[k] = { key: alvo[k].key, tipo: 'hist', sk: alvo[k].sk, node: n };
+      k++;
+    }
+    for (var j = vistos.length - 1; j >= k; j--) vistos[j].node.remove();
+    vistos.length = k;
+
+    var novos = alvo.slice(k);
+    (function proximo(idx) {
+      if (gen !== geracao || idx >= novos.length) return;
+      var it = novos[idx];
+      if (it.tipo === 'hist') {
+        var h = noHistorico(it);
+        resto.appendChild(h); vistos.push({ key: it.key, tipo: 'hist', sk: it.sk, node: h });
+        return proximo(idx + 1);
       }
-      ativo = p; break;
-    }
-    if (!ativo) return;
-    var bloco = el('div', 'jp-ativo');
-    if (ativo.id !== 'fim') bloco.appendChild(balaoBot(ativo.q));
-    bloco.appendChild(controles(ativo));
-    resto.appendChild(bloco);
-    if (focar) {
-      var alvo = bloco.querySelector('button, input');
-      requestAnimationFrame(function () {
-        var r = bloco.getBoundingClientRect(), vh = window.innerHeight || 600;
-        if (r.bottom > vh - 80 || r.top < 0) {
-          var reduz = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          bloco.scrollIntoView({ behavior: reduz ? 'auto' : 'smooth', block: r.height > vh * 0.8 ? 'start' : 'center' });
-        }
-        if (alvo && teclado) try { alvo.focus({ preventScroll: true }); } catch (e) {}
-      });
-    }
+      function mostrar() {
+        if (gen !== geracao) return;
+        resto.querySelectorAll('.jp-digitando').forEach(function (d) { d.remove(); });
+        var no = it.tipo === 'bot' ? balaoBot(T.depois_whatsapp) : noAtivo(it);
+        if (!REDUZ) no.classList.add('jp-surge');
+        resto.appendChild(no); vistos.push({ key: it.key, tipo: it.tipo, sk: it.sk, node: no });
+        if (it.tipo === 'ativo') rolarAte(no, focar);
+        proximo(idx + 1);
+      }
+      if (digitar && !REDUZ) {
+        var d = digitando(); resto.appendChild(d);
+        rolarAte(d, false);
+        setTimeout(mostrar, it.tipo === 'bot' ? 450 : 550);
+      } else mostrar();
+    })(0);
   }
 
   function alterar(p) {
@@ -297,10 +371,10 @@
       else if (p.id === 'p') delete E.resp[p.f.id][p.p.id];
       else if (p.id === 'insal') { E.insal = null; E.grau = null; }
       else if (p.id === 'grau') E.grau = null;
-      desenhar(true);
+      desenhar(true, false);
     };
   }
-  function responder(fn) { return function (v) { fn(v); desenhar(true); }; }
+  function responder(fn) { return function (v) { fn(v); desenhar(true, true); }; }
 
   function controles(p) {
     var T = CFG.textos;
@@ -344,7 +418,7 @@
       /* mantém a ordem da configuração */
       E.funcs = CFG.funcoes.map(function (f) { return f.id; }).filter(function (id) { return sel.indexOf(id) >= 0; });
       E.funcs.forEach(function (id) { if (!E.resp[id]) E.resp[id] = {}; });
-      desenhar(true);
+      desenhar(true, true);
     });
     wrap.appendChild(g); wrap.appendChild(b); wrap.appendChild(msg);
     return wrap;
@@ -362,7 +436,7 @@
     var linha = el('div', 'jp-qtd-linha');
     linha.appendChild(menos); linha.appendChild(val); linha.appendChild(mais);
     var b = el('button', 'jp-btn jp-btn-sec', T.continuar + ' →'); b.type = 'button';
-    b.addEventListener('click', function () { r.qtd = n; desenhar(true); });
+    b.addEventListener('click', function () { r.qtd = n; desenhar(true, true); });
     wrap.appendChild(linha); wrap.appendChild(b);
     return wrap;
   }
@@ -442,6 +516,15 @@
     return ls.join('\n');
   }
 
+  /* Abre o WhatsApp na janela principal. Dentro de iframe (pré-visualização do RD, por exemplo),
+     trocar só o iframe dá "recusou a se conectar", porque o WhatsApp não abre dentro de outra página. */
+  function navegar(url) {
+    try { if (window.top && window.top !== window.self) { window.top.location.href = url; return; } } catch (e) {
+      var w = window.open(url, '_blank', 'noopener'); if (w) return;
+    }
+    window.location.href = url;
+  }
+
   function botaoFinal(D, total, dk) {
     var wrap = el('div', 'jp-final');
     var b = el('button', 'jp-btn jp-btn-wpp');
@@ -454,12 +537,12 @@
       if (enviando) return; enviando = true;
       var wpp = D.whatsapp || (CFG ? CFG.destinos.area.whatsapp : '') || raiz.dataset.wppReserva;
       var texto = mensagem(D, total);
-      var url = 'https://wa.me/' + wpp + '?text=' + encodeURIComponent(texto);
+      var url = 'https://api.whatsapp.com/send?phone=' + wpp + '&text=' + encodeURIComponent(texto);
       var foi = false;
       function abrir() {
         if (foi) return; foi = true; enviando = false;
         if (TESTE) { msg.textContent = 'Teste: o WhatsApp não abre. Abriria ' + url; log('mensagem:\n' + texto); return; }
-        window.location.href = url;
+        navegar(url);
       }
       msg.textContent = 'Abrindo o WhatsApp...';
       var mql = !!D.conta_mql;
@@ -530,7 +613,7 @@
       else pendenteParcial = true;
     }
     mostrarTelRespondido();
-    desenhar(true);
+    desenhar(true, true);
   }
   var pendenteParcial = false;
 
@@ -538,7 +621,7 @@
     formTel.hidden = true;
     if (respTel) respTel.remove();
     respTel = balaoEu(mascara(E.tel), function () {
-      respTel.remove(); respTel = null; formTel.hidden = false; E.tel = ''; limparDepois();
+      respTel.remove(); respTel = null; formTel.hidden = false; E.tel = ''; desenhar(false, false);
       inpTel.focus();
     });
     formTel.parentNode.insertBefore(respTel, formTel.nextSibling);
@@ -572,7 +655,7 @@
       enviar(CFG ? CFG.webhook_parcial : (raiz.dataset.webhookReserva || ''), dados, 'webhook whatsapp');
       evento((CFG && CFG.evento_parcial) || 'lead_whatsapp');
     }
-    desenhar(false);
+    desenhar(false, true);
   }
   var urlCfg = raiz.dataset.config;
   if (!urlCfg) { falhouConfig = true; log('data-config vazio'); }
