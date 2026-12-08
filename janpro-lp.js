@@ -16,7 +16,7 @@
 (function () {
   'use strict';
   if (window.JanproLP) return;
-  window.JanproLP = { versao: '1.1.1' };
+  window.JanproLP = { versao: '1.2.0' };
 
   var raiz = document.getElementById('jp-conversa');
   if (!raiz) return;
@@ -293,15 +293,21 @@
     });
   }
 
+  /* Botão travado no fim da conversa (opcional, #jp-trava no bloco 1): mostra onde a conversa termina
+     e some quando o botão de verdade aparece. */
+  var trava = document.getElementById('jp-trava');
+  function travar(mostrar) { if (trava) trava.hidden = !mostrar; }
+
   function desenhar(focar, digitar) {
     var gen = ++geracao;
+    travar(true);
     resto.querySelectorAll('.jp-digitando').forEach(function (d) { d.remove(); });
     if (!E.tel) { limparDepois(); return; }
     var T = CFG ? CFG.textos : null;
 
     if (!CFG && !falhouConfig) { limparDepois(); resto.appendChild(balaoBot('Carregando as opções...')); return; }
     if (falhouConfig || !CFG) {
-      limparDepois();
+      limparDepois(); travar(false);
       resto.appendChild(balaoBot(T ? T.erro_carregar : 'Não conseguimos carregar o simulador agora. Toque abaixo e a consultora te passa o valor pelo WhatsApp.'));
       resto.appendChild(botaoFinal({ whatsapp: raiz.dataset.wppReserva, botao: 'Falar com a consultora no WhatsApp', conta_mql: false, nome: '' }, null, 'reserva'));
       return;
@@ -334,6 +340,7 @@
     }
     for (var j = vistos.length - 1; j >= k; j--) vistos[j].node.remove();
     vistos.length = k;
+    if (vistos.some(function (v) { return v.key === 'a:fim'; })) travar(false);
 
     var novos = alvo.slice(k);
     (function proximo(idx) {
@@ -350,6 +357,7 @@
         var no = it.tipo === 'bot' ? balaoBot(T.depois_whatsapp) : noAtivo(it);
         if (!REDUZ) no.classList.add('jp-surge');
         resto.appendChild(no); vistos.push({ key: it.key, tipo: it.tipo, sk: it.sk, node: no });
+        if (it.tipo === 'ativo' && it.p.id === 'fim') travar(false);
         if (it.tipo === 'ativo') rolarAte(no, focar);
         proximo(idx + 1);
       }
