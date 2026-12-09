@@ -16,7 +16,7 @@
 (function () {
   'use strict';
   if (window.JanproLP) return;
-  window.JanproLP = { versao: '1.2.0' };
+  window.JanproLP = { versao: '1.3.0' };
 
   var raiz = document.getElementById('jp-conversa');
   if (!raiz) return;
@@ -506,6 +506,7 @@
     if (T.aviso_estimativa) card.appendChild(el('p', 'jp-est-aviso', T.aviso_estimativa));
     wrap.appendChild(card);
     wrap.appendChild(botaoFinal(D, completo ? total : null, dk));
+    if (completo) avisarOrcamento(D, dk, total);
     return wrap;
   }
 
@@ -533,6 +534,33 @@
     window.location.href = url;
   }
 
+  function dadosLead(D, dk, total, etapa, wpp, texto) {
+    var dados = base();
+    dados.etapa = etapa;
+    dados.telefone = '+55' + E.tel;
+    dados.destino = dk; dados.destino_nome = D.nome || ''; dados.destino_whatsapp = wpp;
+    dados.segmento = E.seg || ''; dados.cidade = E.cidade === '__outra' ? (E.uf ? 'outra cidade ' + (CFG ? CFG.area.uf : '') : 'fora da UF') : (E.cidade || '');
+    dados.funcoes = CFG && D.mostra_preco ? linhas().map(function (l) { return l.qtd + ' ' + l.f.nome + ' (' + l.resumo + ')'; }).join('; ') : '';
+    var g = CFG ? grauAtual() : null;
+    dados.insalubridade = E.insal == null ? '' : (g ? g.id : 'nao');
+    dados.estimativa = total != null ? Math.round(total) : '';
+    dados.mensagem = texto;
+    return dados;
+  }
+
+  /* Orçamento visto: avisa o n8n quando o valor aparece na tela, antes do clique no WhatsApp.
+     Não é conversão. Só reenvia se a escala mudar (por exemplo, depois de um "alterar"). */
+  var ultimoOrcamento = null;
+  function avisarOrcamento(D, dk, total) {
+    if (!CFG || total == null) return;
+    var assinatura = JSON.stringify([E.seg, E.cidade, E.funcs, (E.funcs || []).map(function (id) { var r = E.resp[id] || {}; return Object.keys(r).filter(function (k) { return !/Antes$/.test(k); }).sort().map(function (k) { return k + '=' + r[k]; }); }), E.insal, E.grau]);
+    if (assinatura === ultimoOrcamento) return;
+    ultimoOrcamento = assinatura;
+    var wpp = D.whatsapp || CFG.destinos.area.whatsapp;
+    var url = CFG.webhook_mql || CFG.webhook_parcial || raiz.dataset.webhookReserva || '';
+    enviar(url, dadosLead(D, dk, total, 'orcamento', wpp, mensagem(D, total)), 'webhook orcamento');
+  }
+
   function botaoFinal(D, total, dk) {
     var wrap = el('div', 'jp-final');
     var b = el('button', 'jp-btn jp-btn-wpp');
@@ -554,16 +582,7 @@
       }
       msg.textContent = 'Abrindo o WhatsApp...';
       var mql = !!D.conta_mql;
-      var dados = base();
-      dados.etapa = mql ? 'mql' : (dk === 'reserva' ? 'reserva' : 'contato_sem_preco');
-      dados.telefone = '+55' + E.tel;
-      dados.destino = dk; dados.destino_nome = D.nome || ''; dados.destino_whatsapp = wpp;
-      dados.segmento = E.seg || ''; dados.cidade = E.cidade === '__outra' ? (E.uf ? 'outra cidade ' + (CFG ? CFG.area.uf : '') : 'fora da UF') : (E.cidade || '');
-      dados.funcoes = CFG && D.mostra_preco ? linhas().map(function (l) { return l.qtd + ' ' + l.f.nome + ' (' + l.resumo + ')'; }).join('; ') : '';
-      var g = CFG ? grauAtual() : null;
-      dados.insalubridade = E.insal == null ? '' : (g ? g.id : 'nao');
-      dados.estimativa = total != null ? Math.round(total) : '';
-      dados.mensagem = texto;
+      var dados = dadosLead(D, dk, total, mql ? 'mql' : (dk === 'reserva' ? 'reserva' : 'contato_sem_preco'), wpp, texto);
       var falta = 2; function pronto() { if (--falta <= 0) abrir(); }
       var url_wh = (CFG && (CFG.webhook_mql || CFG.webhook_parcial)) || raiz.dataset.webhookReserva || '';
       enviar(url_wh, dados, 'webhook ' + dados.etapa, function () { pronto(); });
