@@ -11,7 +11,7 @@
   "area": {
     "uf": "MG",
     "nome_uf": "Minas Gerais",
-    "cidades": ["Belo Horizonte", "Contagem", "Betim", "Nova Lima", "Vespasiano", "Sabará"]
+    "cidades": ["Belo Horizonte", "Contagem", "Betim", "Nova Lima", "Vespasiano", "Sabará", "Outras regiões da grande BH"]
   },
 
   "destinos": {
